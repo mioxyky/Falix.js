@@ -68,8 +68,19 @@ function runCommand(id, command, args, cwd, kind, extraEnv = {}) {
   return { child, done };
 }
 const app = express();
+let updateStatus = { enabled:false, available:false, installing:false };
+process.on('message', message => {
+  if (message?.type === 'update-status') updateStatus = message.status;
+});
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(publicDir));
+app.get('/api/update', (_req, res) => res.json(updateStatus));
+app.post('/api/update/apply', (_req, res) => {
+  if (!process.send || !updateStatus.available || updateStatus.installing) return res.status(409).json({ error:'Aucune mise à jour disponible' });
+  updateStatus = { ...updateStatus, installing:true, available:false };
+  process.send({ type:'apply-update' });
+  res.status(202).json({ ok:true });
+});
 const upload = multer({ dest: importsDir, limits: { fileSize: 20 * 1024 * 1024, files: 1000, fieldSize: 1024 * 1024 } });
 app.get('/api/bots', (_req, res) => res.json(bots.map(view)));
 app.post('/api/bots', (req, res, next) => {
@@ -199,7 +210,10 @@ app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(400).json({ error: err.message || 'Erreur' });
 });
-const server = app.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log('Falix.js démarré'));
+const server = app.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => {
+  console.log('Falix.js démarré');
+  if (process.send) process.send({ type:'ready' });
+});
 function shutdown() {
   for (const child of running.values()) child.kill('SIGTERM');
   server.close(() => process.exit(0));

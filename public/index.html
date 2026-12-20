@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
-  <header><div class="brand"><span class="logo">B</span> Falix.js</div><span class="tag">Panel de gestion</span></header>
+  <header><div class="brand"><span class="logo">F</span> Falix.js</div><nav class="updateNav"><span class="tag">Panel de gestion</span><button class="updateButton" hidden>↻ Mise à jour</button><span class="updateMessage" role="status"></span></nav></header>
   <main>
     <section class="intro"><div><p class="eyebrow">ESPACE DE TRAVAIL</p><h1>Mes bots</h1><p class="muted">Gérez vos bots Discord depuis un seul endroit.</p></div><button id="add">+ Ajouter un bot</button></section>
     <section class="stats"><div><span class="muted">Total</span><strong id="total">0</strong></div><div><span class="muted">En ligne</span><strong id="online">0</strong></div><div><span class="muted">Arrêtés</span><strong id="offline">0</strong></div></section>
@@ -44,5 +44,6 @@
     </form>
   </dialog>
   <script type="module" src="/app.js?v=6"></script>
+  <script type="module" src="/updates.js?v=1"></script>
 </body>
 </html>

@@ -6,7 +6,14 @@ Panel web léger pour lancer des bots Discord.js et discord.py dans un conteneur
 
 Prérequis de déploiement · Docker Engine et Docker Compose disponibles sur la machine.
 
-Depuis le dossier du projet :
+Récupérez le projet depuis GitHub, puis entrez dans son dossier.
+
+~~~sh
+git clone https://github.com/mioxyky/Falix.js.git
+cd Falix.js
+~~~
+
+Depuis le dossier du projet, construisez et démarrez le conteneur.
 
 ~~~sh
 docker compose up -d --build
@@ -20,6 +27,29 @@ docker compose down
 ~~~
 
 Les données restent dans le volume après un arrêt normal. Pour conserver les données d’une ancienne installation, Compose réutilise par défaut le volume historique `botnest_botnest-data`. La variable `FALIX_DATA_VOLUME` permet de choisir un autre nom de volume. La commande `docker compose down -v` supprime aussi ce volume et les bots.
+
+## Mises à jour
+
+Falix.js consulte la branche par défaut du dépôt [mioxyky/Falix.js](https://github.com/mioxyky/Falix.js) une fois par heure. Aucun paquet GitHub ni release n’est nécessaire. Un commit doit être poussé sur GitHub pour être visible.
+
+Le délai commence lorsque le panel détecte un nouveau commit. Le bouton orange **Mise à jour** apparaît à la première vérification après 60 minutes sans nouveau commit détecté. Chaque nouveau commit détecté relance le délai. Les vérifications reprennent après un redémarrage grâce à l’état conservé dans le volume.
+
+En cliquant sur le bouton et en confirmant, le panel télécharge la version, installe ses dépendances et redémarre. Les bots actifs sont arrêtés lors du redémarrage. Leurs fichiers et variables restent dans le volume. Les bots peuvent ensuite être redémarrés depuis leurs pages.
+
+Le téléchargement concerne l’application et ses dépendances. Pour appliquer une modification de `Dockerfile`, de l’image Node ou des paquets Debian, récupérez les fichiers du projet et reconstruisez le conteneur avec `docker compose up -d --build`.
+
+Au premier démarrage Docker, en l’absence de `FALIX_REVISION`, le commit GitHub courant est considéré comme la version installée. Pour une image construite depuis un commit précis, vous pouvez définir `FALIX_REVISION` avec son SHA complet dans l’environnement du conteneur. Hors Docker, le commit Git local est utilisé si disponible.
+
+Vous pouvez régler le délai avec `FALIX_UPDATE_DELAY_MINUTES` et le dépôt public avec `FALIX_REPOSITORY` au format `propriétaire/dépôt`. Dans Compose, ajoutez ces variables à la section `environment` du service. Le réglage par défaut convient au dépôt officiel.
+
+## Installer une nouvelle image manuellement
+
+Si une mise à jour touche Docker lui-même, depuis le dossier cloné
+
+~~~sh
+git pull --ff-only
+docker compose up -d --build
+~~~
 
 ## Utilisation
 
@@ -52,6 +82,7 @@ Par défaut, les données locales sont dans `data/`. Les variables `PORT` et `DA
 ## Organisation
 
 - `src/` · API et gestion des processus
+- `src/supervisor.js` · démarrage et mises à jour de l’application
 - `public/` · interface web
 - `examples/` · modèles de bots
 - `test/` · tests automatisés

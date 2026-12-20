@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Panneau léger pour gérer des bots Discord",
-  "scripts": { "start": "node src/server.js", "test": "node --test test/panel.test.js" },
-  "dependencies": { "express": "^5.1.0", "multer": "^2.0.2" }
+  "scripts": {
+    "start": "node src/supervisor.js",
+    "test": "node --test test/panel.test.js test/update-policy.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.2",
+    "tar": "^8.1.10"
+  }
 }

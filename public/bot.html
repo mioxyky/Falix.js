@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
-  <header><div class="brand"><span class="logo">B</span> Falix.js</div><a class="backLink" href="/">← Mes bots</a></header>
+  <header><div class="brand"><span class="logo">F</span> Falix.js</div><nav class="updateNav"><a class="backLink" href="/">← Mes bots</a><button class="updateButton" hidden>↻ Mise à jour</button><span class="updateMessage" role="status"></span></nav></header>
   <main>
     <section class="intro"><div><p class="eyebrow">BOT</p><h1 id="botName">Chargement…</h1><p id="botDetail" class="muted"></p></div><span id="botStatus" class="status">Chargement</span></section>
     <div id="installIndicator" class="installIndicator" hidden><span class="spinner"></span><div><strong>Installation des dépendances</strong><div class="muted small">Les messages de npm ou pip apparaissent dans la console.</div></div></div>
@@ -30,5 +30,6 @@
   </main>
   <dialog id="envDialog"><form id="envForm"><h2>Variables du bot</h2><label>Une variable par ligne, sous la forme NOM=valeur<textarea id="envText" rows="8" spellcheck="false"></textarea></label><div class="actions"><button type="button" class="secondary" id="cancelEnv">Annuler</button><button>Enregistrer</button></div></form></dialog>
   <script type="module" src="/bot.js?v=6"></script>
+  <script type="module" src="/updates.js?v=1"></script>
 </body>
 </html>

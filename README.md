@@ -77,12 +77,20 @@ Si l'installation échoue, la version précédente est restaurée.
 | `FALIX_ALLOWED_HOSTS` | | Noms de domaine acceptés, séparés par des virgules. Les adresses IP et les noms locaux le sont toujours |
 | `FALIX_REPOSITORY` | `mioxyky/Falix.js` avec Compose, vide sinon | Dépôt depuis lequel le panel se met à jour lui-même. Vide, cette mise à jour est désactivée |
 | `FALIX_REVISION` | | Commit installé, si le panel ne peut pas le déterminer |
-| `FALIX_UPDATE_DELAY_MINUTES` | `60` | Ancienneté minimale d'un commit avant de proposer une mise à jour du panel |
+| `FALIX_AUTO_UPDATE` | `true` | Installe seul les nouvelles versions du panel. `false` affiche un bouton à la place |
+| `FALIX_UPDATE_INTERVAL_MINUTES` | `5` | Temps entre deux vérifications du panel |
+| `FALIX_UPDATE_DELAY_MINUTES` | `0` | Ancienneté minimale d'un commit avant de l'installer |
 | `FALIX_DATA_VOLUME` | `botnest_botnest-data` | Nom du volume Docker |
 
-Avec Compose, `FALIX_REPOSITORY`, `FALIX_ALLOWED_HOSTS` et `FALIX_DATA_VOLUME` se placent dans un fichier `.env` à côté de `compose.yaml`. Les autres s'ajoutent à la section `environment`.
+Avec Compose, `FALIX_REPOSITORY`, `FALIX_AUTO_UPDATE`, `FALIX_ALLOWED_HOSTS` et `FALIX_DATA_VOLUME` se placent dans un fichier `.env` à côté de `compose.yaml`. Les autres s'ajoutent à la section `environment`.
 
-Pour mettre à jour le panel à la main :
+## Mises à jour du panel
+
+Avec Docker Compose, le panel installe seul les nouvelles versions de `main`. Il vérifie toutes les 5 minutes et attend que les tests GitHub du commit soient passés. Les bots en ligne sont arrêtés le temps du redémarrage, puis relancés. Si la nouvelle version ne démarre pas, la précédente reprend sa place.
+
+Pour choisir vous-même le moment, mettez `FALIX_AUTO_UPDATE=false` : un bouton apparaît alors dans le panel.
+
+Les changements du `Dockerfile`, de `compose.yaml` ou de `src/supervisor.js` demandent une mise à jour à la main :
 
 ```sh
 git pull --ff-only

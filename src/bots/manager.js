@@ -207,10 +207,20 @@ export class BotManager {
     await fs.rm(this.#store.manifest(bot), { force: true });
   }
 
-  async startAll() {
-    for (const bot of this.#store.all().filter(bot => bot.autostart)) {
+  /** Lance les bots en démarrage automatique, et ceux de `resume`, en ligne avant une mise à jour du panel. */
+  async startAll(resume = []) {
+    for (const bot of this.#store.all().filter(bot => bot.autostart || resume.includes(bot.id))) {
       await this.start(bot).catch(error => this.log(bot, `Démarrage automatique impossible : ${error.message}`));
     }
+  }
+
+  runningIds() {
+    return this.#store.all().filter(bot => this.session(bot).status === 'running').map(bot => bot.id);
+  }
+
+  /** Vrai si un bot s'installe ou se met à jour : l'interrompre le laisserait à moitié installé. */
+  isBusy() {
+    return [...this.#sessions.values()].some(session => session.updating || session.status === 'installing');
   }
 
   async stopAll() {

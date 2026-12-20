@@ -7,6 +7,7 @@ services:
       - falix-data:/data
     environment:
       FALIX_REPOSITORY: ${FALIX_REPOSITORY-mioxyky/Falix.js}
+      FALIX_AUTO_UPDATE: ${FALIX_AUTO_UPDATE:-true}
       FALIX_ALLOWED_HOSTS: ${FALIX_ALLOWED_HOSTS:-}
     restart: unless-stopped
     init: true

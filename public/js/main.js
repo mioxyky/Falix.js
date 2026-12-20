@@ -123,7 +123,7 @@ wide.addEventListener('change', () => bots && render());
 document.querySelector('#add-bot').onclick = addBot;
 document.querySelector('#choose-theme').onclick = openThemes;
 
-watchSystem();
+watchSystem(() => Boolean(view?.isDirty() || document.querySelector('dialog')));
 await refresh();
 route = location.hash;
 setInterval(() => {

@@ -30,10 +30,10 @@ async function freePort() {
 }
 
 /** Lance un vrai panel sur un port libre et renvoie un petit client HTTP. */
-export async function startPanel(t, dataDir) {
+export async function startPanel(t, dataDir, { args = ['src/server.js'], env = {} } = {}) {
   const port = await freePort();
-  const child = spawn(process.execPath, ['src/server.js'], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir }, stdio: ['ignore', 'ignore', 'inherit']
+  const child = spawn(process.execPath, args, {
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ...env }, stdio: ['ignore', 'ignore', 'inherit']
   });
   const base = `http://127.0.0.1:${port}`;
   const stop = async () => {

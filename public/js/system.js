@@ -14,18 +14,24 @@ function missingRuntimes({ npm, python, platform, docker }) {
   return `${missing} introuvable sur cette machine. ${fix}`;
 }
 
-/** Suit l'état du panel : logiciels manquants et nouvelles versions. */
-export function watchSystem() {
-  let restarting = false;
+/**
+ * Suit l'état du panel : logiciels manquants et nouvelles versions. Quand il a
+ * redémarré, la page se recharge, sauf si `isBusy()` signale une saisie en cours.
+ */
+export function watchSystem(isBusy) {
+  let instance = null;
+  let announced = false;
   let warned = false;
 
   async function refresh() {
     let system;
     try { system = await api('GET', '/system'); } catch { return; }
     const { update, runtimes } = system;
-    if (restarting && !update.installing) {
-      if (!update.error) return location.reload();
-      restarting = false;
+    instance ??= system.instance;
+    if (instance !== system.instance) {
+      if (!isBusy()) return location.reload();
+      if (!announced) toast('Le panel a redémarré. La page se rechargera quand vous aurez enregistré.');
+      announced = true;
     }
     if (!warned) {
       warned = true;
@@ -41,11 +47,10 @@ export function watchSystem() {
   $('#panel-update-button').onclick = async () => {
     if (!await confirmAction({
       title: 'Mettre à jour le panel ?', label: 'Mettre à jour',
-      message: 'Le panel va redémarrer et les bots en ligne seront arrêtés. Ceux en démarrage automatique seront relancés.'
+      message: 'Le panel va redémarrer. Les bots en ligne seront relancés juste après.'
     })) return;
     await attempt(async () => {
       await api('POST', '/system/update');
-      restarting = true;
       await refresh();
     });
   };

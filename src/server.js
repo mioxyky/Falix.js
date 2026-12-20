@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { createApp } from './app.js';
 import { BotManager } from './bots/manager.js';
 import { BotStore } from './bots/store.js';
@@ -19,7 +20,7 @@ const server = app.listen(config.port, config.host, async error => {
   if (error) throw error;
   console.log(`Falix.js écoute sur http://${config.host}:${config.port}`);
   process.send?.({ type: 'ready' });
-  await manager.startAll();
+  await manager.startAll((process.env.FALIX_RESUME || '').split(','));
   void updater.checkAll();
 });
 setInterval(() => void updater.checkAll(), CHECK_INTERVAL).unref();
@@ -29,5 +30,13 @@ async function shutdown() {
   await manager.stopAll();
   process.exit(0);
 }
+
+// Le superviseur remplace le panel par une nouvelle version, qui relancera les bots en ligne.
+process.on('message', async message => {
+  if (message?.type !== 'stop-for-update') return;
+  process.send({ type: 'stopping' });
+  while (manager.isBusy()) await delay(500);
+  process.send({ type: 'resume', bots: manager.runningIds() }, () => void shutdown());
+});
 process.once('SIGTERM', shutdown);
 process.once('SIGINT', shutdown);

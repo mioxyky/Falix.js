@@ -43,6 +43,14 @@ export async function isAhead(repository, base, head) {
   return (await (await request(`${repository}/compare/${base}...${head}`)).json()).status === 'ahead';
 }
 
+/** Résultat de la CI d'un commit : `success`, `pending`, `failure`, ou `none` s'il n'y en a pas. */
+export async function checksStatus(repository, sha) {
+  const { check_runs: runs } = await (await request(`${repository}/commits/${sha}/check-runs?per_page=100`)).json();
+  if (!runs.length) return 'none';
+  if (runs.some(run => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(run.conclusion))) return 'failure';
+  return runs.every(run => run.status === 'completed') ? 'success' : 'pending';
+}
+
 /** Extrait une révision dans `directory` et renvoie la liste des fichiers écrits. */
 export async function downloadRepository(repository, directory, revision, { limits = true } = {}) {
   const response = await request(`${repository}/tarball/${revision}`, 120_000);

@@ -1,4 +1,5 @@
 import { el } from './dom.js';
+import { removeAfterExit, reveal } from './motion.js';
 
 /** Chaque clé correspond à un bloc `[data-theme]` de themes.css. */
 const THEMES = {
@@ -20,11 +21,11 @@ window.addEventListener('storage', event => {
 
 export function openThemes() {
   const choices = Object.entries(THEMES).map(([key, label]) => el('label.theme', {},
-    el('input', { type: 'radio', name: 'theme', checked: key === root.dataset.theme, onchange: () => apply(key) }),
+    el('input', { type: 'radio', name: 'theme', checked: key === root.dataset.theme, onchange: event => void reveal(event.target.closest('.theme').querySelector('.theme-preview'), () => apply(key)) }),
     el('div.theme-preview', { dataset: { theme: key }, 'aria-hidden': 'true' },
       el('span', {}, el('i'), el('i'), el('i'), el('i'))),
     label));
-  const dialog = el('dialog', { onclose: () => dialog.remove() },
+  const dialog = el('dialog', { onclose: () => void removeAfterExit(dialog) },
     el('form', { method: 'dialog' },
       el('h2', {}, 'Thème'),
       el('fieldset.themes', { 'aria-label': 'Thème' }, choices),

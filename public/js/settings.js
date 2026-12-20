@@ -1,11 +1,11 @@
 import { api } from './api.js';
-import { attempt, confirmAction, el, toast } from './dom.js';
+import { attempt, confirmAction, el, icon, toast } from './dom.js';
 
 export function createSettings(url, initial, onChange) {
   let bot = initial;
   const name = el('input', { value: bot.name, required: true, maxLength: 80 });
   const entry = el('input.code', { value: bot.entry, required: true, spellcheck: false });
-  const save = el('button', { type: 'submit' }, 'Enregistrer');
+  const save = el('button', { type: 'submit' }, icon('floppy-disk'), 'Enregistrer');
 
   const general = el('form', {
     onsubmit: event => {
@@ -36,7 +36,7 @@ export function createSettings(url, initial, onChange) {
       location.hash = `#/bot/${bot.id}/console`;
       await onChange();
     })
-  }, 'Réinstaller les dépendances');
+  }, icon('package'), 'Réinstaller les dépendances');
 
   const remove = el('button.danger', {
     onclick: async () => {
@@ -50,7 +50,7 @@ export function createSettings(url, initial, onChange) {
         await onChange();
       });
     }
-  }, 'Supprimer le bot');
+  }, icon('trash'), 'Supprimer le bot');
   const idleHint = el('p.hint', {}, 'Arrêtez le bot pour utiliser ces deux actions.');
 
   return {

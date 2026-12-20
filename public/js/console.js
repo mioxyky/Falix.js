@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { attempt, el } from './dom.js';
+import { attempt, el, icon } from './dom.js';
 
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
@@ -8,7 +8,7 @@ const MAX_DISPLAYED = 300_000;
 export function createConsole(url) {
   const output = el('pre', { tabIndex: 0, 'aria-label': 'Sortie du bot', dataset: { empty: 'Rien à afficher pour le moment.' } });
   const input = el('input.code', { maxLength: 4096, autocomplete: 'off', 'aria-label': 'Envoyer une ligne au bot' });
-  const send = el('button', { type: 'submit' }, 'Envoyer');
+  const send = el('button', { type: 'submit' }, icon('paper-plane-right'), 'Envoyer');
   const form = el('form', {
     onsubmit: event => {
       event.preventDefault();
@@ -18,7 +18,7 @@ export function createConsole(url) {
       });
     }
   }, input, send);
-  const clear = el('button.clear', { onclick: () => output.replaceChildren() }, 'Effacer');
+  const clear = el('button.clear', { onclick: () => output.replaceChildren() }, icon('broom'), 'Effacer');
   let cursor = '';
   let loading = false;
 

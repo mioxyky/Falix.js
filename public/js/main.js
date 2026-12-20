@@ -1,8 +1,9 @@
 import { openAddBot } from './add-bot.js';
 import { api } from './api.js';
 import { createBotView } from './bot-view.js';
-import { confirmAction, el, toast } from './dom.js';
+import { confirmAction, el, icon, toast } from './dom.js';
 import { lampStatus, statusLabel } from './format.js';
+import { setLamp } from './motion.js';
 import { watchSystem } from './system.js';
 import { openThemes } from './themes.js';
 
@@ -21,16 +22,28 @@ function parseRoute() {
   return { id, tab };
 }
 
+/** Les liens sont conservés d'un rendu à l'autre, pour animer les seuls changements. */
+const links = new Map();
 function renderList() {
   const { id } = parseRoute();
-  const snapshot = JSON.stringify([id, bots.map(bot => [bot.id, bot.name, bot.status, bot.crash])]);
-  if (list.dataset.snapshot === snapshot) return;
-  list.dataset.snapshot = snapshot;
-  const focused = list.contains(document.activeElement) && document.activeElement.hash;
-  list.replaceChildren(...bots.map(bot => el('a.bot-link', {
-    href: `#/bot/${bot.id}`, 'aria-current': bot.id === id ? 'page' : undefined
-  }, el('span.lamp', { dataset: { status: lampStatus(bot) } }), el('strong', {}, bot.name), el('small', {}, statusLabel(bot)))));
-  if (focused) [...list.children].find(link => link.hash === focused)?.focus();
+  for (const bot of bots) {
+    if (!links.has(bot.id)) {
+      const item = { lamp: el('span.lamp'), name: el('strong'), status: el('small') };
+      item.node = el('a.bot-link', { href: `#/bot/${bot.id}` }, item.lamp, item.name, item.status);
+      links.set(bot.id, item);
+      list.append(item.node);
+    }
+    const { node, lamp, name, status } = links.get(bot.id);
+    setLamp(lamp, lampStatus(bot));
+    if (name.textContent !== bot.name) name.textContent = bot.name;
+    if (status.textContent !== statusLabel(bot)) status.textContent = statusLabel(bot);
+    node.ariaCurrent = bot.id === id ? 'page' : null;
+  }
+  for (const [key, { node }] of links) {
+    if (bots.some(bot => bot.id === key)) continue;
+    links.delete(key);
+    node.remove();
+  }
 }
 
 function renderHome() {
@@ -40,7 +53,7 @@ function renderHome() {
     el('img', { src: '/logo.svg', alt: '' }),
     el('h1', {}, 'Ajoutez votre premier bot'),
     el('p', {}, 'Importez le dossier d’un bot JavaScript ou Python, ou donnez le lien de son dépôt GitHub. Falix.js installe ses dépendances et le garde à portée de clic.'),
-    el('button.primary', { onclick: addBot }, 'Ajouter un bot')));
+    el('button.primary', { onclick: addBot }, icon('plus'), 'Ajouter un bot')));
 }
 
 function render() {

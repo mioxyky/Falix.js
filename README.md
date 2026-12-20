@@ -120,8 +120,10 @@ public/           interface
 test/             tests
 ```
 
+Les icônes utilisées sont regroupées dans `public/icons.svg`. Pour en ajouter une, complétez la liste de [`scripts/icons.js`](scripts/icons.js) puis lancez `npm run icons`.
+
 Pour ajouter un thème, copiez un bloc de [`themes.css`](public/css/themes.css) et déclarez son nom dans [`themes.js`](public/js/themes.js).
 
 ## Licence
 
-[MIT](LICENSE). Les polices [Schibsted Grotesk](public/fonts/OFL-schibsted-grotesk.txt) et [JetBrains Mono](public/fonts/OFL-jetbrains-mono.txt) sont sous licence OFL.
+[MIT](LICENSE). Les icônes viennent de [Phosphor](https://phosphoricons.com), sous licence MIT. Les polices [Schibsted Grotesk](public/fonts/OFL-schibsted-grotesk.txt) et [JetBrains Mono](public/fonts/OFL-jetbrains-mono.txt) sont sous licence OFL.

@@ -1,3 +1,5 @@
+import { leave, removeAfterExit } from './motion.js';
+
 /** Crée un élément : `el('button.primary', { onclick }, 'Texte')`. */
 export function el(selector, props = {}, ...children) {
   const [tag, ...classes] = selector.split('.');
@@ -23,21 +25,23 @@ export function icon(name, className = '') {
   return svg;
 }
 
+export const setIcon = (svg, name) => svg.firstChild.setAttribute('href', `/icons.svg#${name}`);
+
 export function toast(message, type = 'info') {
-  const node = el(`div.toast.${type}`, {}, message);
+  const node = el(`div.toast.${type}`, {}, icon(type === 'error' ? 'warning-circle' : 'check-circle'), el('span', {}, message));
   document.querySelector('#toasts').append(node);
-  setTimeout(() => node.remove(), type === 'error' ? 8000 : 3500);
+  setTimeout(() => leave(node), type === 'error' ? 8000 : 3500);
 }
 
 /** Exécute une action en désactivant son bouton, et affiche l'erreur éventuelle. */
 export async function attempt(action, button) {
-  if (button) button.disabled = true;
+  if (button) { button.disabled = true; button.ariaBusy = 'true'; }
   try {
     return await action();
   } catch (error) {
     toast(error.message, 'error');
   } finally {
-    if (button) button.disabled = false;
+    if (button) { button.disabled = false; button.ariaBusy = null; }
   }
 }
 
@@ -46,7 +50,7 @@ function openDialog(build) {
     let result = null;
     const dialog = el('dialog');
     dialog.append(build(value => { result = value; dialog.close(); }));
-    dialog.addEventListener('close', () => { dialog.remove(); resolve(result); });
+    dialog.addEventListener('close', () => { void removeAfterExit(dialog); resolve(result); });
     document.body.append(dialog);
     dialog.showModal();
   });

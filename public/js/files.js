@@ -1,8 +1,10 @@
 import { api, upload } from './api.js';
-import { askText, attempt, confirmAction, el, icon, toast } from './dom.js';
+import { askText, attempt, confirmAction, el, icon, setIcon, toast } from './dom.js';
 import { createCodeArea } from './editor.js';
+import { fileIcon } from './file-icons.js';
 import { fileSize } from './format.js';
 import { checkLimits, fromDrop, fromInput, isFileDrag } from './local-files.js';
+import { fold, pop, spin, unfold } from './motion.js';
 
 const join = (folder, name) => folder ? `${folder}/${name}` : name;
 const parentOf = path => path.split('/').slice(0, -1).join('/');
@@ -27,13 +29,13 @@ export function createFiles(url, bot) {
     return Promise.all(entries.map(async entry => {
       const path = join(folder, entry.name);
       const isOpen = entry.type === 'folder' && expanded.has(path);
-      let children = null;
-      if (isOpen) {
-        const items = await branch(path).catch(error => [el('li.tree-empty', {}, error.message)]);
-        children = el('ul', {}, items.length ? items : el('li.tree-empty', {}, 'Dossier vide'));
-      }
-      return el('li', {}, row(entry, path, isOpen), children);
+      return el('li', {}, row(entry, path, isOpen), isOpen && await folderContent(path));
     }));
+  }
+
+  async function folderContent(path) {
+    const items = await branch(path).catch(error => [el('li.tree-empty', {}, error.message)]);
+    return el('ul', {}, items.length ? items : el('li.tree-empty', {}, 'Dossier vide'));
   }
 
   function row(entry, path, isOpen) {
@@ -44,14 +46,14 @@ export function createFiles(url, bot) {
         'aria-expanded': isFolder ? String(isOpen) : undefined,
         onclick: () => isFolder ? toggle(path) : openFile(path)
       },
-      icon('chevron', isFolder ? 'chevron' : 'chevron blank'),
-      icon(entry.type),
+      icon('caret-right', isFolder ? 'chevron' : 'chevron blank'),
+      isFolder ? icon(isOpen ? 'folder-open' : 'folder', 'folder') : fileIcon(entry.name),
       el('span', {}, entry.name),
       !isFolder && el('small', {}, fileSize(entry.size))),
       el('button.icon.more', {
         'aria-label': `Actions pour ${entry.name}`, 'aria-haspopup': 'menu',
         onclick: event => showMenu(event.currentTarget, entryMenu(entry, path))
-      }, icon('more')));
+      }, icon('dots-three')));
     node.classList.toggle('selected', open?.path === path);
     return node;
   }
@@ -67,20 +69,35 @@ export function createFiles(url, bot) {
   }
   const rowOf = path => [...tree.querySelectorAll('.tree-row')].find(node => node.dataset.path === path);
 
-  function toggle(path) {
-    if (!expanded.delete(path)) expanded.add(path);
-    return attempt(refresh);
+  /** Ouvre ou ferme un dossier sur place, sans redessiner le reste de l'arborescence. */
+  async function toggle(path) {
+    const item = rowOf(path).closest('li');
+    const opening = !expanded.delete(path);
+    if (opening) expanded.add(path);
+    item.querySelector('.tree-open').ariaExpanded = String(opening);
+    setIcon(item.querySelector('.folder'), opening ? 'folder-open' : 'folder');
+    if (!opening) {
+      const content = item.querySelector(':scope > ul');
+      if (content) await fold(content);
+      return;
+    }
+    const content = await folderContent(path);
+    if (!item.isConnected) return attempt(refresh);
+    if (!expanded.has(path)) return;
+    item.querySelector(':scope > ul')?.remove();
+    item.append(content);
+    await unfold(content);
   }
 
   function reveal(path) {
     for (let folder = parentOf(path); folder; folder = parentOf(folder)) expanded.add(folder);
   }
 
-  /** `items` : liste de [libellé, action, sélecteur facultatif]. */
+  /** `items` : liste de [icône, libellé, action, sélecteur facultatif]. */
   function showMenu(button, items) {
-    menu.replaceChildren(...items.map(([label, action, kind = 'button']) => el(kind, {
+    menu.replaceChildren(...items.map(([symbol, label, action, kind = 'button']) => el(kind, {
       onclick: () => { menu.hidePopover(); void attempt(action); }
-    }, label)));
+    }, icon(symbol), label)));
     menu.showPopover();
     const anchor = button.getBoundingClientRect();
     menu.style.left = `${Math.max(8, Math.min(anchor.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8))}px`;
@@ -90,13 +107,13 @@ export function createFiles(url, bot) {
 
   const entryMenu = (entry, path) => [
     ...(entry.type === 'folder' ? [
-      ['Nouveau fichier', () => createFile(path)],
-      ['Nouveau dossier', () => createFolder(path)],
-      ['Importer ici', () => pickFiles(path)]
+      ['file-plus', 'Nouveau fichier', () => createFile(path)],
+      ['folder-plus', 'Nouveau dossier', () => createFolder(path)],
+      ['upload-simple', 'Importer ici', () => pickFiles(path)]
     ] : []),
-    ['Renommer ou déplacer', () => move(path)],
-    ['Télécharger', () => download(path)],
-    ['Supprimer', () => remove(entry, path), 'button.danger']
+    ['pencil-simple', 'Renommer ou déplacer', () => move(path)],
+    ['download-simple', 'Télécharger', () => download(path)],
+    ['trash', 'Supprimer', () => remove(entry, path), 'button.danger']
   ];
 
   /* Opérations */
@@ -186,13 +203,15 @@ export function createFiles(url, bot) {
 
   const state = el('span.editor-state', { role: 'status' });
   const pathLabel = el('span.editor-path');
-  const save = el('button.primary', { onclick: () => saveFile() }, 'Enregistrer');
-  const closeButton = el('button', { onclick: async () => { if (await canDiscard()) close(); } }, 'Fermer');
+  const saveIcon = icon('floppy-disk');
+  const save = el('button.primary', { onclick: () => saveFile() }, saveIcon, 'Enregistrer');
+  const closeButton = el('button', { onclick: async () => { if (await canDiscard()) close(); } }, icon('x'), 'Fermer');
   const bar = el('div.editor-bar', {}, pathLabel, state, save, closeButton);
 
   function paintBar() {
     pathLabel.textContent = pathLabel.title = open.path;
     state.textContent = open.dirty ? 'Modifié' : '';
+    setIcon(saveIcon, 'floppy-disk');
     save.hidden = !open.area;
     save.disabled = !open.dirty;
   }
@@ -229,7 +248,7 @@ export function createFiles(url, bot) {
       if (![413, 415].includes(error.status)) throw error;
       open = { path, dirty: false, area: null };
       pane.replaceChildren(bar, el('div.editor-notice', {}, el('p', {}, error.message),
-        el('button', { onclick: () => download(open.path) }, 'Télécharger')));
+        el('button', { onclick: () => download(open.path) }, icon('download-simple'), 'Télécharger')));
       paintBar();
       select();
       return;
@@ -261,7 +280,11 @@ export function createFiles(url, bot) {
       target.dirty = target.area.getText() !== text;
       if (open === target) {
         paintBar();
-        if (!target.dirty) state.textContent = running ? 'Enregistré, redémarrez pour appliquer' : 'Enregistré';
+        if (!target.dirty) {
+          state.textContent = running ? 'Enregistré, redémarrez pour appliquer' : 'Enregistré';
+          setIcon(saveIcon, 'check');
+          void pop(saveIcon);
+        }
       }
       void refresh().catch(() => {});
     } catch (error) {
@@ -281,16 +304,16 @@ export function createFiles(url, bot) {
   const node = el('section.tab.files', {},
     el('div.browser', {},
       el('div.browser-tools', {},
-        el('button', { onclick: () => attempt(() => createFile('')) }, 'Nouveau'),
-        el('button', { onclick: () => pickFiles('') }, 'Importer'),
-        el('button.icon', { title: 'Actualiser', 'aria-label': 'Actualiser', onclick: () => attempt(refresh) }, icon('refresh')),
+        el('button', { onclick: () => attempt(() => createFile('')) }, icon('file-plus'), 'Nouveau'),
+        el('button', { onclick: () => pickFiles('') }, icon('upload-simple'), 'Importer'),
+        el('button.icon', { title: 'Actualiser', 'aria-label': 'Actualiser', onclick: event => { void spin(event.currentTarget.firstChild); void attempt(refresh); } }, icon('arrows-clockwise')),
         el('button.icon', {
           'aria-label': 'Autres actions', title: 'Autres actions',
           onclick: event => showMenu(event.currentTarget, [
-            ['Nouveau dossier', () => createFolder('')],
-            ['Tout télécharger', () => download('')]
+            ['folder-plus', 'Nouveau dossier', () => createFolder('')],
+            ['download-simple', 'Tout télécharger', () => download('')]
           ])
-        }, icon('more'))),
+        }, icon('dots-three'))),
       el('div.tree-scroll', {}, tree),
       bot.repository && el('p.hint', {}, 'Une mise à jour GitHub remplace les fichiers du dépôt. Ceux que vous ajoutez et le .env sont conservés.')),
     pane, picker, menu);

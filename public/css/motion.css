@@ -1,0 +1,53 @@
+/*
+ * Chaque animation répond à une action ou signale un changement d'état.
+ * Toutes restent sous 300 ms, sauf l'onde du voyant et le changement de thème.
+ */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+button, .button { transition: background 0.12s, border-color 0.12s, color 0.12s, scale 0.12s var(--ease-out); }
+button:active:not(:disabled), .button:active { scale: 0.96; }
+.tree-open:active:not(:disabled), .menu button:active:not(:disabled) { scale: 1; }
+
+/* Action en cours : le texte laisse place à un indicateur, seulement si l'attente se remarque. */
+button[aria-busy="true"] { position: relative; color: transparent !important; transition: color 0s 0.2s; }
+button[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; opacity: 0; animation: turn 0.7s linear infinite, appear 0s 0.2s forwards; }
+button.primary[aria-busy="true"]::after { border-color: var(--on-accent); border-top-color: transparent; }
+@keyframes turn { to { rotate: 360deg; } }
+@keyframes appear { to { opacity: 1; } }
+
+dialog { opacity: 0; translate: 0 10px; transition: opacity 0.16s, translate 0.2s var(--ease-out), display 0.2s allow-discrete, overlay 0.2s allow-discrete; }
+dialog::backdrop { opacity: 0; transition: opacity 0.2s, display 0.2s allow-discrete, overlay 0.2s allow-discrete; }
+dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0 0; }
+@starting-style {
+  dialog[open] { opacity: 0; translate: 0 10px; }
+  dialog[open]::backdrop { opacity: 0; }
+}
+
+.menu { transform-origin: top right; opacity: 0; scale: 0.94; transition: opacity 0.1s, scale 0.14s var(--ease-out), display 0.14s allow-discrete, overlay 0.14s allow-discrete; }
+.menu:popover-open { opacity: 1; scale: 1; }
+@starting-style { .menu:popover-open { opacity: 0; scale: 0.94; } }
+
+.toast { transition: opacity 0.2s, translate 0.24s var(--ease-out); }
+.bot-link { transition: background 0.12s, opacity 0.2s, translate 0.24s var(--ease-out); }
+@starting-style {
+  .toast { opacity: 0; translate: 0 14px; }
+  .bot-link { opacity: 0; translate: -12px 0; }
+}
+
+.tab-indicator[data-ready] { transition: translate 0.22s var(--ease-out), width 0.22s var(--ease-out); }
+.tabs a { transition: color 0.12s; }
+.tab { animation: fade 0.14s; }
+@keyframes fade { from { opacity: 0; } }
+
+.lamp { transition: background 0.2s, border-color 0.2s; }
+.dropzone, .theme-preview, .choice label { transition: background 0.14s, border-color 0.14s, color 0.14s, outline-color 0.14s; }
+.dropzone > .icon { transition: translate 0.2s var(--ease-out); }
+.dropzone.over > .icon { translate: 0 -5px; }
+
+/* Le changement de thème est dessiné par motion.js. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, *::backdrop { transition: none !important; animation: none !important; }
+  button[aria-busy="true"]::after { opacity: 1; }
+}

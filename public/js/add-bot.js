@@ -1,6 +1,7 @@
 import { api, upload } from './api.js';
-import { attempt, el } from './dom.js';
+import { attempt, el, icon } from './dom.js';
 import { checkLimits, fromDrop, fromInput, withoutRoot } from './local-files.js';
+import { removeAfterExit } from './motion.js';
 
 const DEFAULT_ENTRY = { javascript: 'index.js', python: 'main.py' };
 
@@ -26,10 +27,12 @@ export function openAddBot(onCreated) {
   let entries = [];
   let busy = false;
 
-  const source = (value, label, checked) => el('label', {},
-    el('input', { type: 'radio', name: 'source', value, checked, onchange: switchSource }), label);
+  const option = (group, value, label, symbol, checked, onchange) => el('label', {},
+    el('input', { type: 'radio', name: group, value, checked, onchange }), icon(symbol), label);
   const choice = el('div.choice', { role: 'radiogroup', 'aria-label': 'Origine du bot' },
-    source('folder', 'Dossier local', true), source('github', 'Dépôt GitHub', false));
+    
+    option('source', 'folder', 'Dossier local', 'folder-simple', true, switchSource),
+    option('source', 'github', 'Dépôt GitHub', 'github-logo', false, switchSource));
 
   const picker = el('input', {
     type: 'file', hidden: true, webkitdirectory: true, multiple: true,
@@ -46,7 +49,7 @@ export function openAddBot(onCreated) {
       const dropped = fromDrop(event.dataTransfer);
       void attempt(async () => choose(await dropped));
     }
-  }, el('span', {}, 'Déposez le dossier du bot ici'), pick, summary, picker);
+  }, icon('upload-simple'), el('span', {}, 'Déposez le dossier du bot ici'), pick, summary, picker);
 
   const repository = el('input', { type: 'url', placeholder: 'https://github.com/propriétaire/dépôt' });
   const autoUpdate = el('input', { type: 'checkbox', role: 'switch' });
@@ -57,15 +60,20 @@ export function openAddBot(onCreated) {
   github.className = 'form-page';
 
   const name = el('input', { required: true, maxLength: 80 });
-  const runtime = el('select', {
-    onchange: () => { if (Object.values(DEFAULT_ENTRY).includes(entry.value)) entry.value = DEFAULT_ENTRY[runtime.value]; }
-  }, el('option', { value: 'javascript' }, 'JavaScript'), el('option', { value: 'python' }, 'Python'));
+  const runtime = el('div.choice', { role: 'radiogroup', 'aria-label': 'Langage' },
+    option('runtime', 'javascript', 'JavaScript', 'file-js', true, suggestEntry),
+    option('runtime', 'python', 'Python', 'file-py', false, suggestEntry));
   const entry = el('input.code', { required: true, value: 'index.js', spellcheck: false });
 
   const progress = el('progress', { hidden: true });
   const error = el('p.form-error', { role: 'alert' });
-  const submit = el('button.primary', { type: 'submit' }, 'Ajouter le bot');
-  const isGitHub = () => choice.querySelector(':checked').value === 'github';
+  const submit = el('button.primary', { type: 'submit' }, icon('plus'), 'Ajouter le bot');
+  const selected = group => group.querySelector(':checked').value;
+  const isGitHub = () => selected(choice) === 'github';
+
+  function suggestEntry() {
+    if (Object.values(DEFAULT_ENTRY).includes(entry.value)) entry.value = DEFAULT_ENTRY[selected(runtime)];
+  }
 
   function switchSource() {
     dropzone.hidden = isGitHub();
@@ -73,20 +81,20 @@ export function openAddBot(onCreated) {
     repository.required = isGitHub();
   }
 
-  async function choose(selected) {
-    checkLimits(selected);
-    const folder = withoutRoot(selected);
+  async function choose(files) {
+    checkLimits(files);
+    const folder = withoutRoot(files);
     entries = folder.entries;
     const count = `${entries.length} fichier${entries.length > 1 ? 's' : ''}`;
     summary.textContent = `${folder.root || 'Sélection'} : ${count}${entries.some(item => item.path === '.env') ? ', .env compris' : ''}`;
     if (!name.value) name.value = folder.root;
     const guess = await detect(entries);
-    runtime.value = guess.runtime;
+    runtime.querySelector(`[value="${guess.runtime}"]`).checked = true;
     entry.value = guess.entry;
   }
 
   async function create() {
-    const fields = { name: name.value, runtime: runtime.value, entry: entry.value.trim() };
+    const fields = { name: name.value, runtime: selected(runtime), entry: entry.value.trim() };
     if (isGitHub()) {
       return api('POST', '/bots/github', { ...fields, url: repository.value.trim(), autoUpdate: autoUpdate.checked });
     }
@@ -98,7 +106,7 @@ export function openAddBot(onCreated) {
 
   const dialog = el('dialog', {
     oncancel: event => { if (busy) event.preventDefault(); },
-    onclose: () => dialog.remove()
+    onclose: () => void removeAfterExit(dialog)
   }, el('form', {
     onsubmit: async event => {
       event.preventDefault();
@@ -121,7 +129,8 @@ export function openAddBot(onCreated) {
   },
   el('h2', {}, 'Ajouter un bot'), choice, dropzone, github,
   el('label', {}, 'Nom', name),
-  el('div.row', {}, el('label', {}, 'Langage', runtime), el('label', {}, 'Fichier de démarrage', entry)),
+  el('div.field', {}, el('span', { 'aria-hidden': 'true' }, 'Langage'), runtime),
+  el('label', {}, 'Fichier de démarrage', entry),
   progress, error,
   el('div.dialog-actions', {},
     el('button', { type: 'button', onclick: () => { if (!busy) dialog.close(); } }, 'Annuler'), submit)));

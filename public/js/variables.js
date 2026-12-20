@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { attempt, el, toast } from './dom.js';
+import { attempt, el, icon, toast } from './dom.js';
 
 /** Le fichier .env, présenté à part car c'est le premier réglage d'un bot. */
 export function createVariables(url) {
@@ -7,7 +7,7 @@ export function createVariables(url) {
     rows: 12, spellcheck: false, autocomplete: 'off', placeholder: 'DISCORD_TOKEN=…', oninput: () => { dirty = true; }
   });
   const suggestions = el('div.suggestions', { hidden: true });
-  const save = el('button.primary', { type: 'submit' }, 'Enregistrer');
+  const save = el('button.primary', { type: 'submit' }, icon('floppy-disk'), 'Enregistrer');
   let dirty = false;
   let running = false;
 
@@ -26,7 +26,7 @@ export function createVariables(url) {
           const end = position.index + position[0].length;
           text.setSelectionRange(end, end);
         }
-      }, key)));
+      }, icon('plus'), key)));
   }
 
   async function load() {

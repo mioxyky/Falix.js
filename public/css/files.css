@@ -1,9 +1,11 @@
-.files { display: grid; grid-template-columns: 300px minmax(0, 1fr); padding: 0; }
+.files { display: grid; grid-template-columns: 330px minmax(0, 1fr); padding: 0; }
 .files.over { outline: 3px solid var(--accent); outline-offset: -3px; }
 
 .browser { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
 .browser-tools { display: flex; align-items: center; gap: 6px; padding: 12px 12px 10px 16px; }
-.browser-tools .icon { margin-left: auto; }
+.browser-tools button:not(.icon) { padding-inline: 10px; }
+.browser-tools button.icon { margin-left: auto; }
+.browser-tools button.icon + button.icon { margin-left: 0; }
 .tree-scroll { flex: 1; overflow: auto; padding: 0 8px 16px; }
 .browser .hint { padding: 10px 16px; border-top: 1px solid var(--line); }
 
@@ -18,8 +20,14 @@
 .tree-open span { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
 .tree-open small { margin-left: auto; padding-left: 8px; font-weight: 400; font-size: 12px; opacity: 0.75; }
 .tree-open .icon { color: var(--muted); }
-.selected .tree-open .icon { color: inherit; }
-.tree-open .chevron { width: 12px; height: 12px; transition: rotate 0.12s; }
+.tree-open .icon[data-tint="script"] { color: var(--syntax-type); }
+.tree-open .icon[data-tint="python"] { color: var(--syntax-title); }
+.tree-open .icon[data-tint="data"] { color: var(--syntax-number); }
+.tree-open .icon[data-tint="style"] { color: var(--syntax-property); }
+.tree-open .icon[data-tint="media"] { color: var(--syntax-keyword); }
+.tree-open .icon[data-tint="secret"] { color: var(--syntax-string); }
+.tree-row.selected .tree-open .icon { color: inherit; }
+.tree-open .chevron { width: 13px; height: 13px; transition: rotate 0.12s; }
 .tree-open[aria-expanded="true"] .chevron { rotate: 90deg; }
 .tree-open .chevron.blank { visibility: hidden; }
 .tree-row .more { color: inherit; opacity: 0; }
@@ -27,7 +35,7 @@
 .tree-empty { padding: 4px 8px; color: var(--muted); font-size: 13px; }
 
 .menu { position: fixed; inset: auto; margin: 0; padding: 5px; min-width: 180px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); box-shadow: 0 6px 20px rgb(6 24 28 / 0.22); }
-.menu button { display: flex; width: 100%; justify-content: flex-start; border: 0; background: none; font-weight: 500; }
+.menu button { gap: 10px; display: flex; width: 100%; justify-content: flex-start; border: 0; background: none; font-weight: 500; }
 
 .editor-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .editor-empty { margin: auto; padding: 24px; max-width: 340px; color: var(--muted); }

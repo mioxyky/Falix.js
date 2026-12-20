@@ -1,0 +1,152 @@
+/*
+ * Un thème est un bloc de variables. Pour en ajouter un, copiez le bloc « ocean »,
+ * puis déclarez son nom dans js/themes.js.
+ */
+
+/* Système, clair et sombre : mêmes couleurs, choisies par light-dark(). */
+:root, [data-theme] {
+  color-scheme: light dark;
+
+  --page: light-dark(#ffffff, #0f2a30);
+  --panel: light-dark(#f1f5f4, #15363d);
+  --line: light-dark(#d3dedc, #28505a);
+  --ink: light-dark(#12343b, #e6f0ef);
+  --muted: light-dark(#4f6b72, #9fbabd);
+  --selected: light-dark(#12343b, #2b5f6b);
+  --on-selected: #ffffff;
+  --accent: #f2b233;
+  --accent-hover: #ffc550;
+  --on-accent: #12343b;
+  --online: light-dark(#1a8552, #5fd39a);
+  --danger: light-dark(#b23421, #ff9c8a);
+
+  --sidebar: light-dark(#12343b, #091e23);
+  --sidebar-ink: #ffffff;
+  --sidebar-muted: #a9c3c6;
+  --sidebar-line: #41707a;
+
+  --console: #0c262c;
+  --console-field: #15363d;
+  --console-line: #2d5660;
+  --console-ink: #d5e5e3;
+  --console-muted: #9fbabd;
+
+  --syntax-comment: light-dark(#5f767b, #8aa7ab);
+  --syntax-keyword: light-dark(#9a3a7c, #f09fd2);
+  --syntax-string: light-dark(#1b7a4c, #86dcae);
+  --syntax-number: light-dark(#a05a00, #f5c469);
+  --syntax-title: light-dark(#1d5fa8, #8cc4f5);
+  --syntax-property: light-dark(#0f6f80, #7fd6e2);
+  --syntax-type: light-dark(#0f6f80, #7fd6e2);
+}
+[data-theme="clair"] { color-scheme: light; }
+[data-theme="sombre"] { color-scheme: dark; }
+
+/* D'après la variante Ocean de Vira Theme, avec l'accent Teal. */
+[data-theme="ocean"] {
+  color-scheme: dark;
+
+  --page: #0f111a;
+  --panel: #0c0e15;
+  --line: #232637;
+  --ink: #ccd1da;
+  --muted: #8b91b0;
+  --selected: #232637;
+  --on-selected: #80cbc4;
+  --accent: #80cbc4;
+  --accent-hover: #9adbd5;
+  --on-accent: #0f111a;
+  --online: #7fd69b;
+  --danger: #ff7a85;
+
+  --sidebar: #090b10;
+  --sidebar-ink: #ccd1da;
+  --sidebar-muted: #8b91b0;
+  --sidebar-line: #2e3247;
+
+  --console: #090b10;
+  --console-field: #151825;
+  --console-line: #232637;
+  --console-ink: #ccd1da;
+  --console-muted: #8b91b0;
+
+  --syntax-comment: #737aa2;
+  --syntax-keyword: #c792ea;
+  --syntax-string: #c3e88d;
+  --syntax-number: #f78c6c;
+  --syntax-title: #82aaff;
+  --syntax-property: #89ddff;
+  --syntax-type: #ffcb6b;
+}
+
+[data-theme="prune"] {
+  color-scheme: dark;
+
+  --page: #2a1a2b;
+  --panel: #342236;
+  --line: #523a54;
+  --ink: #f4e9f1;
+  --muted: #c0a6bd;
+  --selected: #6b3f63;
+  --on-selected: #ffffff;
+  --accent: #f29c8e;
+  --accent-hover: #ffb3a6;
+  --on-accent: #2a1a2b;
+  --online: #8fd6a4;
+  --danger: #ff9a9a;
+
+  --sidebar: #1d101e;
+  --sidebar-ink: #f4e9f1;
+  --sidebar-muted: #b99fb7;
+  --sidebar-line: #5d4460;
+
+  --console: #1d101e;
+  --console-field: #342236;
+  --console-line: #523a54;
+  --console-ink: #f0e2ec;
+  --console-muted: #b99fb7;
+
+  --syntax-comment: #aa8da7;
+  --syntax-keyword: #f29c8e;
+  --syntax-string: #b9d98c;
+  --syntax-number: #f5c272;
+  --syntax-title: #d9b0ff;
+  --syntax-property: #8fd3e0;
+  --syntax-type: #f5c272;
+}
+
+[data-theme="papier"] {
+  color-scheme: light;
+
+  --page: #fbf8ee;
+  --panel: #f1ecdc;
+  --line: #d9d1ba;
+  --ink: #33301f;
+  --muted: #696350;
+  --selected: #3f5d46;
+  --on-selected: #ffffff;
+  --accent: #3f6b4b;
+  --accent-hover: #4c7d59;
+  --on-accent: #ffffff;
+  --online: #2f7d43;
+  --danger: #a8321f;
+
+  --sidebar: #e6dfc9;
+  --sidebar-ink: #33301f;
+  --sidebar-muted: #605a46;
+  --sidebar-line: #b5ab8d;
+
+  --console: #33301f;
+  --console-field: #454130;
+  --console-line: #5f5a44;
+  --console-ink: #f4efdd;
+  --console-muted: #c2bb9f;
+
+  --syntax-comment: #756e58;
+  --syntax-keyword: #9b3b2a;
+  --syntax-string: #4b6b1f;
+  --syntax-number: #94560a;
+  --syntax-title: #2a5d8a;
+  --syntax-property: #1f6b66;
+  --syntax-type: #7a4585;
+}

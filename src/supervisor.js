@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { loadConfig } from './config.js';
 import { npm } from './lib/commands.js';
 import { downloadRepository, isAhead, latestRevision } from './lib/github.js';
+import { fingerprint, reconcile } from './lib/release.js';
 import { observe } from './lib/update-policy.js';
 
 const CHECK_INTERVAL = 60 * 60_000;
@@ -29,6 +30,12 @@ let state = await fs.readFile(stateFile, 'utf8').then(JSON.parse, error => {
   if (error.code === 'ENOENT') return {};
   throw error;
 });
+const bundle = await fingerprint(bundled);
+if (state.bundle !== bundle) {
+  state = reconcile(state, bundle);
+  await saveState();
+  await fs.rm(path.join(updatesDir, 'releases'), { recursive: true, force: true });
+}
 let status = { enabled: Boolean(repository), available: false, installing: false, error: null };
 let child;
 let checking = false;
@@ -100,7 +107,7 @@ async function apply() {
     const [command, args] = npm(['ci', '--omit=dev']);
     await execute(command, args, { cwd: release, timeout: 600_000, maxBuffer: 10 * 1024 * 1024 });
     await execute(process.execPath, ['--check', 'src/server.js'], { cwd: release });
-    state = { installed: sha, release: sha, candidate: null, firstSeen: null };
+    state = { bundle, installed: sha, release: sha, candidate: null, firstSeen: null };
     await saveState();
     if (child.exitCode === null) {
       const exited = new Promise(resolve => child.once('exit', resolve));

@@ -19,6 +19,7 @@ Falix.js lance des bots JavaScript et Python, affiche leur console et permet de 
 - **Fichiers** : éditeur avec coloration, glisser-déposer, renommage, téléchargement.
 - **Variables** dans le `.env` du bot, masquées à l'écran. Celles que le code utilise sont suggérées.
 - **Démarrage automatique** avec le panel, et mises à jour depuis GitHub.
+- **Thèmes** : clair, sombre, Océan, Prune et Papier. Océan reprend les couleurs de [Vira Theme](https://vira.build).
 
 ## Installation
 
@@ -118,6 +119,8 @@ src/
 public/           interface
 test/             tests
 ```
+
+Pour ajouter un thème, copiez un bloc de [`themes.css`](public/css/themes.css) et déclarez son nom dans [`themes.js`](public/js/themes.js).
 
 ## Licence
 

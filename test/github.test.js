@@ -10,6 +10,7 @@ import { RepositoryUpdater } from '../src/bots/updater.js';
 import { loadConfig } from '../src/config.js';
 import { formatEnv, suggestVariables } from '../src/lib/env-file.js';
 import { repositoryFromUrl } from '../src/lib/github.js';
+import { fingerprint, reconcile } from '../src/lib/release.js';
 import { observe } from '../src/lib/update-policy.js';
 import { tempDir } from './helpers.js';
 
@@ -100,4 +101,21 @@ test('mise à jour GitHub : remplace le dépôt, garde les fichiers locaux', asy
   await updater.recover();
   assert.equal(await read('index.js'), 'v2');
   assert.deepEqual(await fs.readdir(config.importsDir), []);
+});
+
+test('une installation mise à jour à la main remplace la version téléchargée', async t => {
+  const dir = await tempDir(t);
+  await fs.mkdir(path.join(dir, 'src/lib'), { recursive: true });
+  await fs.mkdir(path.join(dir, 'public'));
+  await fs.writeFile(path.join(dir, 'package-lock.json'), '{}');
+  await fs.writeFile(path.join(dir, 'src/lib/a.js'), '1');
+  const before = await fingerprint(dir);
+  assert.equal(await fingerprint(dir), before);
+  const state = { bundle: before, installed: V1, release: V1 };
+  assert.equal(reconcile(state, before), state);
+
+  await fs.writeFile(path.join(dir, 'src/lib/a.js'), '2');
+  const after = await fingerprint(dir);
+  assert.deepEqual(reconcile(state, after), { bundle: after });
+  assert.deepEqual(reconcile({ installed: V1, release: V1 }, after), { bundle: after }, 'état écrit par la v1');
 });

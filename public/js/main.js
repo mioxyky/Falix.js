@@ -4,6 +4,7 @@ import { createBotView } from './bot-view.js';
 import { confirmAction, el, toast } from './dom.js';
 import { lampStatus, statusLabel } from './format.js';
 import { watchSystem } from './system.js';
+import { openThemes } from './themes.js';
 
 const POLL_INTERVAL = 1000;
 const main = document.querySelector('#main');
@@ -107,6 +108,7 @@ window.addEventListener('beforeunload', event => { if (view?.isDirty()) event.pr
 for (const type of ['dragover', 'drop']) window.addEventListener(type, event => event.preventDefault());
 wide.addEventListener('change', () => bots && render());
 document.querySelector('#add-bot').onclick = addBot;
+document.querySelector('#choose-theme').onclick = openThemes;
 
 watchSystem();
 await refresh();

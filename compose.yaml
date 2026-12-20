@@ -1,0 +1,12 @@
+services:
+  falix:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - falix-data:/data
+    restart: unless-stopped
+    init: true
+volumes:
+  falix-data:
+    name: ${FALIX_DATA_VOLUME:-botnest_botnest-data}

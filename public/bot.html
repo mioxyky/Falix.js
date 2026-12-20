@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bot · Falix.js</title>
+  <link rel="stylesheet" href="/style.css?v=6">
+</head>
+<body>
+  <header><div class="brand"><span class="logo">B</span> Falix.js</div><a class="backLink" href="/">← Mes bots</a></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">BOT</p><h1 id="botName">Chargement…</h1><p id="botDetail" class="muted"></p></div><span id="botStatus" class="status">Chargement</span></section>
+    <div id="installIndicator" class="installIndicator" hidden><span class="spinner"></span><div><strong>Installation des dépendances</strong><div class="muted small">Les messages de npm ou pip apparaissent dans la console.</div></div></div>
+    <div class="botLayout">
+      <section class="terminalPanel">
+        <div class="consoleHead"><h2>Console en direct</h2><button id="clear" class="secondary">Effacer l’affichage</button></div>
+        <pre id="output" aria-live="polite"></pre>
+        <form id="sendForm" class="terminalInput"><input id="input" placeholder="Entrée du processus" aria-label="Entrée du processus" maxlength="4096"><button>Envoyer</button></form>
+      </section>
+      <aside class="botActions">
+        <h2>Commandes</h2>
+        <button id="start">▶ Démarrer</button>
+        <button id="stop" class="danger">■ Arrêter</button>
+        <button id="install" class="secondary">Installer les dépendances</button>
+        <button id="variables" class="secondary">Variables</button>
+        <button id="remove" class="secondary">Supprimer le bot</button>
+      </aside>
+    </div>
+    <p id="error" role="status"></p>
+  </main>
+  <dialog id="envDialog"><form id="envForm"><h2>Variables du bot</h2><label>Une variable par ligne, sous la forme NOM=valeur<textarea id="envText" rows="8" spellcheck="false"></textarea></label><div class="actions"><button type="button" class="secondary" id="cancelEnv">Annuler</button><button>Enregistrer</button></div></form></dialog>
+  <script type="module" src="/bot.js?v=6"></script>
+</body>
+</html>

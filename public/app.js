@@ -54,7 +54,7 @@ async function refresh() {
         const title = document.createElement('h3');
         const link = document.createElement('a'); link.href = '/bot.html?id=' + encodeURIComponent(bot.id); link.textContent = bot.name; title.append(link);
         const status = document.createElement('span'); status.className = 'status ' + bot.status;
-        status.textContent = { running:'En ligne', stopped:'Arrêté', installing:'Installation' }[bot.status];
+        status.textContent = { running:'En ligne', stopped:'Arrêté', installing:'Installation', updating:'Mise à jour' }[bot.status];
         const detail = document.createElement('span'); detail.className = 'muted small'; detail.textContent = ' · ' + (bot.runtime === 'javascript' ? 'JavaScript' : 'Python') + ' · ' + bot.entry;
         info.append(title, status, detail);
         const controls = document.createElement('div'); controls.className = 'buttons';
@@ -94,6 +94,14 @@ $('#envForm').onsubmit = async e => {
 $('#add').onclick = () => $('#dialog').showModal();
 $('#cancel').onclick = () => $('#dialog').close();
 $('#chooseFolder').onclick = () => $('#files').click();
+$('#githubAutoUpdate').onchange = e => { $('#githubAutoLabel').textContent = e.target.checked ? 'Activé' : 'Désactivé'; };
+$('#source').onchange = () => {
+  const github = $('#source').value === 'github';
+  $('#folderSource').hidden = github;
+  $('#githubSource').hidden = !github;
+  $('#githubUrl').required = github;
+  $('#envName').hidden = github;
+};
 const ignoredFolders = new Set(['node_modules', '.venv', 'venv', '.git', '__pycache__']);
 function folderEntries(files) {
   const entries = [];
@@ -145,6 +153,23 @@ $('#form').elements.runtime.onchange = e => { $('#form').elements.entry.value = 
 $('#form').onsubmit = async e => {
   e.preventDefault();
   const form = e.currentTarget, data = new FormData();
+  if ($('#source').value === 'github') {
+    const submit = form.querySelector('[type=submit]');
+    submit.disabled = true;
+    $('#importProgress').hidden = false; $('#progressBar').style.width = '100%';
+    $('#importLog').textContent = ''; importLine('Téléchargement du dépôt GitHub…');
+    $('#importStatus').textContent = 'Import GitHub en cours…';
+    try {
+      const bot = await api('/api/bots/github', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ name:form.elements.name.value, runtime:form.elements.runtime.value,
+          entry:form.elements.entry.value, url:$('#githubUrl').value, autoUpdate:$('#githubAutoUpdate').checked })
+      });
+      location.href = '/bot.html?id=' + encodeURIComponent(bot.id);
+    } catch (err) { $('#importStatus').textContent = err.message; importLine('Erreur · ' + err.message); }
+    finally { submit.disabled = false; }
+    return;
+  }
   const files = [...$('#files').files];
   if (!files.length) { $('#chooseFolder').focus(); $('#folderName').textContent = 'Choisissez un dossier avant d’importer.'; return; }
   for (const key of ['name','runtime','entry']) data.append(key, form.elements[key].value);

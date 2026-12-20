@@ -23,13 +23,18 @@
         <button id="stop" class="danger">■ Arrêter</button>
         <button id="install" class="secondary">Installer les dépendances</button>
         <button id="variables" class="secondary">Variables</button>
+        <label class="autoSwitch"><input id="autostart" type="checkbox" role="switch"><span>Démarrage automatique</span></label>
+        <div id="githubControls" hidden>
+          <label class="autoSwitch"><input id="autoUpdate" type="checkbox" role="switch"><span>Mises à jour automatiques</span><small id="autoUpdateLabel">Désactivé</small></label>
+          <button id="updateBot" class="secondary" hidden>Mettre à jour</button>
+        </div>
         <button id="remove" class="secondary">Supprimer le bot</button>
       </aside>
     </div>
     <p id="error" role="status"></p>
   </main>
-  <dialog id="envDialog"><form id="envForm"><h2>Variables du bot</h2><label>Une variable par ligne, sous la forme NOM=valeur<textarea id="envText" rows="8" spellcheck="false"></textarea></label><div class="actions"><button type="button" class="secondary" id="cancelEnv">Annuler</button><button>Enregistrer</button></div></form></dialog>
-  <script type="module" src="/bot.js?v=6"></script>
+  <dialog id="envDialog"><form id="envForm"><h2>Variables du bot</h2><p id="envHint" class="muted small"></p><input id="envFile" type="file" hidden><button type="button" id="loadEnv" class="secondary">Importer un fichier .env</button><label>Ou une variable par ligne, sous la forme NOM=valeur<textarea id="envText" rows="8" spellcheck="false"></textarea></label><div class="actions"><button type="button" class="secondary" id="cancelEnv">Plus tard</button><button>Enregistrer</button></div></form></dialog>
+  <script type="module" src="/bot.js?v=8"></script>
   <script type="module" src="/updates.js?v=1"></script>
 </body>
 </html>

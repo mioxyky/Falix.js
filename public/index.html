@@ -22,13 +22,19 @@
       <label>Nom du bot<input name="name" required maxlength="80" placeholder="Mon bot"></label>
       <label>Langage<select name="runtime"><option value="javascript">JavaScript · discord.js</option><option value="python">Python · discord.py</option></select></label>
       <label>Fichier de démarrage<input name="entry" required value="index.js"></label>
-      <div class="folderField">
+      <label>Source<select id="source"><option value="folder">Dossier local</option><option value="github">Dépôt GitHub</option></select></label>
+      <div id="folderSource" class="folderField">
         <span class="fieldLabel">Dossier du bot</span>
         <input id="files" type="file" multiple webkitdirectory hidden>
         <div class="folderPicker">
           <button type="button" class="secondary" id="chooseFolder">Choisir un dossier</button>
           <span id="folderName" class="muted" aria-live="polite">Aucun dossier choisi</span>
         </div>
+      </div>
+      <div id="githubSource" hidden>
+        <label>Lien du dépôt GitHub public<input id="githubUrl" type="url" placeholder="https://github.com/propriétaire/dépôt"></label>
+        <label class="autoSwitch"><input id="githubAutoUpdate" type="checkbox" role="switch"><span>Mises à jour automatiques</span><small id="githubAutoLabel">Désactivé</small></label>
+        <p class="muted small">Activé · le bot sera mis à jour automatiquement après 60 minutes de stabilité du commit détecté.</p>
       </div>
       <p id="envName" class="muted small" aria-live="polite">Le fichier .env à la racine sera importé automatiquement s’il existe.</p>
       <p class="muted small">Sélectionnez le dossier du bot. node_modules, .venv et .git sont ignorés automatiquement.</p>
@@ -45,7 +51,7 @@
       <div class="actions"><button type="button" class="secondary" id="envCancel">Annuler</button><button type="submit">Enregistrer</button></div>
     </form>
   </dialog>
-  <script type="module" src="/app.js?v=6"></script>
+  <script type="module" src="/app.js?v=8"></script>
   <script type="module" src="/updates.js?v=1"></script>
   <script type="module" src="/runtimes.js?v=1"></script>
 </body>

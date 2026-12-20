@@ -61,6 +61,27 @@ docker compose up -d --build
 4. Après l’import, la page du bot s’ouvre. Les dépendances sont installées automatiquement si le dossier contient `package.json` pour JavaScript ou `requirements.txt` pour Python.
 5. Consultez la **Console** pendant l’installation, puis cliquez sur **Démarrer**. **Arrêter** termine le processus. La console permet aussi d’envoyer une ligne à l’entrée standard d’un bot actif. Une nouvelle installation est disponible dans les commandes du bot.
 
+### Import depuis GitHub
+
+Dans **Ajouter un bot**, choisissez **Dépôt GitHub** et collez le lien HTTPS d’un dépôt public. Renseignez le langage et le fichier de démarrage. Les fichiers de la branche par défaut sont téléchargés. Les dossiers `node_modules`, `.venv` et `.git` sont ignorés.
+
+Si le dépôt ne contient pas de `.env` à sa racine, la page du bot propose d’importer un fichier ou de saisir les variables. Les noms suggérés proviennent des exemples `.env` et des références courantes dans le code. Vérifiez-les avant d’enregistrer.
+
+### Mises à jour des bots GitHub
+
+Le curseur **Mises à jour automatiques** est disponible à l’import et sur la page du bot. Falix.js vérifie GitHub chaque heure. Un nouveau commit doit rester le dernier commit détecté pendant 60 minutes avant d’être proposé.
+
+- Curseur activé · la mise à jour se lance automatiquement.
+- Curseur désactivé · le bouton **Mettre à jour** apparaît sur la page du bot.
+
+La mise à jour télécharge les fichiers, conserve le `.env` et les variables enregistrées, puis réinstalle les dépendances. Un bot actif est arrêté et redémarré après la mise à jour. Un bot déjà arrêté reste arrêté. En cas d’échec de l’installation, la version précédente est restaurée. Les autres modifications locales du dossier sont remplacées par les fichiers GitHub.
+
+### Démarrage automatique
+
+Sur la page d’un bot, activez **Démarrage automatique** pour le lancer à chaque démarrage de Falix.js, y compris après un redémarrage du conteneur. Le réglage est conservé dans le volume. Désactivez-le pour empêcher le prochain démarrage automatique.
+
+Avec `restart: unless-stopped` dans Compose, Docker relance le conteneur après le redémarrage du Pi si le service Docker démarre avec Debian. Un bot arrêté manuellement reste arrêté jusqu’au prochain démarrage de Falix.js si son réglage est activé. Ce réglage ne relance pas un bot qui plante pendant que le panel tourne.
+
 Les dossiers `examples/discord-js` et `examples/discord-py` fournissent deux modèles importables. Configurez un jeton de bot Discord dans les variables avant de les démarrer. Les fichiers `node_modules` et `.venv` sont créés dans le conteneur lors de l’installation des dépendances.
 
 ## Données et limites

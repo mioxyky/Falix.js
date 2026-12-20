@@ -3,8 +3,6 @@ import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import { x as extract } from 'tar';
 import { observe } from './update-policy.js';
 
@@ -99,7 +97,7 @@ async function apply() {
     await fs.mkdir(release, { recursive:true });
     const response = await fetch('https://codeload.github.com/' + repo + '/tar.gz/' + sha, { signal:AbortSignal.timeout(120000) });
     if (!response.ok || !response.body) throw new Error('Téléchargement impossible');
-    await pipeline(Readable.fromWeb(response.body), extract({ cwd:release, strip:1 }));
+    await extract({ input:response.body, cwd:release, strip:1 });
     await fs.access(path.join(release, 'src/server.js'));
     await execute(process.platform === 'win32' ? process.execPath : 'npm',
       process.platform === 'win32' ? [path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js'), 'ci', '--omit=dev'] : ['ci', '--omit=dev'],

@@ -6,7 +6,7 @@
   "description": "Panneau léger pour gérer des bots Discord",
   "scripts": {
     "start": "node src/supervisor.js",
-    "test": "node --test test/panel.test.js test/update-policy.test.js"
+    "test": "node --test test/panel.test.js test/update-policy.test.js test/github-import.test.js"
   },
   "dependencies": {
     "express": "^5.1.0",

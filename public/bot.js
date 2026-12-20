@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('id');
 const base = '/api/bots/' + encodeURIComponent(id || '');
-let status = '', previous = '', offset = 0, busy = false;
+let status = '', previous = '', offset = 0, busy = false, prompted = false;
 async function api(url, options = {}) {
   const res = await fetch(url, options);
   const data = await res.json();
@@ -17,12 +17,24 @@ async function refresh() {
     if (!id) throw new Error('Bot introuvable');
     const [bot, logs] = await Promise.all([api(base), api(base + '/logs')]);
     status = bot.status;
+    if (!$('#autostart').matches(':focus')) $('#autostart').checked = bot.autostart === true;
+    $('#githubControls').hidden = !bot.repository;
+    if (!$('#autoUpdate').matches(':focus')) $('#autoUpdate').checked = bot.autoUpdate === true;
+    $('#autoUpdateLabel').textContent = $('#autoUpdate').checked ? 'Activé' : 'Désactivé';
+    $('#updateBot').hidden = !bot.updateAvailable || status === 'updating';
+    $('#updateBot').disabled = status === 'installing';
+    if (bot.needsEnv && !prompted) {
+      prompted = true;
+      $('#envHint').textContent = bot.suggestedEnv?.length ? 'Variables détectées dans le dépôt · ' + bot.suggestedEnv.join(', ') : 'Aucun .env trouvé. Importez un fichier ou renseignez les variables utilisées par le bot.';
+      $('#envText').value = (bot.suggestedEnv || []).map(key => key + '=').join('\n');
+      $('#envDialog').showModal();
+    }
     $('#botName').textContent = bot.name;
     document.title = bot.name + ' · Falix.js';
     $('#botDetail').textContent = (bot.runtime === 'javascript' ? 'JavaScript' : 'Python') + ' · ' + bot.entry;
     const badge = $('#botStatus');
     badge.className = 'status ' + status;
-    badge.textContent = { running:'En ligne', stopped:'Arrêté', installing:'Installation des dépendances' }[status];
+    badge.textContent = { running:'En ligne', stopped:'Arrêté', installing:'Installation des dépendances', updating:'Mise à jour en cours' }[status];
     $('#installIndicator').hidden = status !== 'installing';
     $('#start').disabled = status !== 'stopped';
     $('#stop').disabled = status !== 'running';
@@ -40,6 +52,22 @@ async function refresh() {
   } catch (e) { error(e.message); }
   finally { busy = false; }
 }
+$('#autoUpdate').onchange = async e => {
+  const enabled = e.target.checked;
+  $('#autoUpdateLabel').textContent = enabled ? 'Activé' : 'Désactivé';
+  try { await api(base + '/auto-update', json('PUT', { enabled })); error(); }
+  catch (err) { e.target.checked = !enabled; $('#autoUpdateLabel').textContent = !enabled ? 'Activé' : 'Désactivé'; error(err.message); }
+};
+$('#updateBot').onclick = async () => {
+  if (!confirm('Mettre ce bot à jour ? S’il est actif, il sera arrêté puis redémarré.')) return;
+  try { await api(base + '/update', { method:'POST' }); error(); await refresh(); }
+  catch (e) { error(e.message); }
+};
+$('#autostart').onchange = async e => {
+  const enabled = e.target.checked;
+  try { await api(base + '/autostart', json('PUT', { enabled })); error(); }
+  catch (err) { e.target.checked = !enabled; error(err.message); }
+};
 for (const op of ['start','stop','install']) {
   $('#' + op).onclick = async () => {
     try { error(); await api(base + '/' + op, { method:'POST' }); await refresh(); }
@@ -55,21 +83,24 @@ $('#sendForm').onsubmit = async e => {
 $('#variables').onclick = async () => {
   try {
     const { env } = await api(base + '/env');
+    $('#envHint').textContent = '';
     $('#envText').value = Object.entries(env).map(([k,v]) => k + '=' + v).join('\n');
     $('#envDialog').showModal();
   } catch (e) { error(e.message); }
+};
+$('#loadEnv').onclick = () => $('#envFile').click();
+$('#envFile').onchange = async () => {
+  const file = $('#envFile').files[0];
+  if (!file) return;
+  try { $('#envText').value = await file.text(); $('#envHint').textContent = 'Fichier chargé · ' + file.name; }
+  catch { error('Lecture du fichier impossible'); }
+  $('#envFile').value = '';
 };
 $('#cancelEnv').onclick = () => $('#envDialog').close();
 $('#envForm').onsubmit = async e => {
   e.preventDefault();
   try {
-    const env = Object.create(null);
-    for (const line of $('#envText').value.split('\n').filter(Boolean)) {
-      const pos = line.indexOf('=');
-      if (pos < 1) throw new Error('Utilisez NOM=valeur.');
-      env[line.slice(0, pos).trim()] = line.slice(pos + 1);
-    }
-    await api(base + '/env', json('PUT', { env })); $('#envDialog').close(); error();
+    await api(base + '/env', json('PUT', { envText:$('#envText').value })); $('#envDialog').close(); error();
   } catch (err) { error(err.message); }
 };
 $('#remove').onclick = async () => {

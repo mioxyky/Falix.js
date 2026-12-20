@@ -22,9 +22,10 @@ test('import, variables, démarrage, console et arrêt', async () => {
   await once(socket, 'listening');
   const port = socket.address().port;
   await new Promise(resolve => socket.close(resolve));
-  const child = spawn(process.execPath, ['src/server.js'], {
+  const launch = () => spawn(process.execPath, ['src/server.js'], {
     env: { ...process.env, PORT: String(port), DATA_DIR: dir, npm_config_audit:'false', PYTHON_BIN: process.platform === 'win32' ? 'py' : 'python3' }, stdio: 'ignore'
   });
+  let child = launch();
   const base = 'http://127.0.0.1:' + port;
   const request = async (url, options) => {
     const r = await fetch(base + url, options);
@@ -51,6 +52,16 @@ test('import, variables, démarrage, console et arrêt', async () => {
     assert.equal((await request('/api/bots'))[0].status, 'running');
     await request(url + '/stop', { method:'POST' });
     await until(async () => (await request('/api/bots'))[0].status === 'stopped');
+    const enabled = await request(url + '/autostart', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ enabled:true }) });
+    assert.equal(enabled.autostart, true);
+    const stopped = once(child, 'close');
+    child.kill();
+    await stopped;
+    child = launch();
+    await until(async () => (await request(url)).status === 'running');
+    await request(url + '/autostart', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ enabled:false }) });
+    await request(url + '/stop', { method:'POST' });
+    await until(async () => (await request(url)).status === 'stopped');
     await request(url, { method:'DELETE' });
     assert.deepEqual(await request('/api/bots'), []);
     const installForm = new FormData();

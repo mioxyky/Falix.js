@@ -1,5 +1,5 @@
-import { Client, GatewayIntentBits } from 'discord.js';
+import { Client, Events, GatewayIntentBits } from 'discord.js';
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
-client.once('ready', () => console.log('Connecté en tant que ' + client.user.tag));
+client.once(Events.ClientReady, ({ user }) => console.log(`Connecté en tant que ${user.tag}`));
 client.login(process.env.DISCORD_TOKEN);

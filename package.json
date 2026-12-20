@@ -1,16 +1,22 @@
 {
   "name": "falix.js",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Panneau léger pour gérer des bots Discord",
+  "description": "Panneau web pour héberger des bots Discord",
   "scripts": {
     "start": "node src/supervisor.js",
-    "test": "node --test test/panel.test.js test/update-policy.test.js test/github-import.test.js"
+    "test": "node --test \"test/*.test.js\"",
+    "dev": "node --watch src/server.js"
   },
   "dependencies": {
+    "@highlightjs/cdn-assets": "^11.13.0",
     "express": "^5.1.0",
     "multer": "^2.0.2",
     "tar": "^8.1.10"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
 }

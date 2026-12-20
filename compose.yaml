@@ -5,8 +5,13 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - falix-data:/data
+    environment:
+      FALIX_REPOSITORY: ${FALIX_REPOSITORY-mioxyky/Falix.js}
+      FALIX_ALLOWED_HOSTS: ${FALIX_ALLOWED_HOSTS:-}
     restart: unless-stopped
     init: true
+
 volumes:
   falix-data:
+    # Nom historique, conservé pour retrouver les données des installations existantes.
     name: ${FALIX_DATA_VOLUME:-botnest_botnest-data}

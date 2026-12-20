@@ -3,56 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Falix.js</title>
-  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/files.css">
+  <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-  <header><div class="brand"><span class="logo">F</span> Falix.js</div><nav class="updateNav"><span class="tag">Panel de gestion</span><button class="updateButton" hidden>↻ Mise à jour</button><span class="updateMessage" role="status"></span></nav></header>
-  <main>
-    <section class="intro"><div><p class="eyebrow">ESPACE DE TRAVAIL</p><h1>Mes bots</h1><p class="muted">Gérez vos bots Discord depuis un seul endroit.</p></div><button id="add">+ Ajouter un bot</button></section>
-    <section id="runtimeNotice" class="runtimeNotice" hidden><div><strong>Prérequis des bots manquants</strong><p id="runtimeSummary" class="muted small"></p></div><button id="runtimeHelp" class="secondary">Voir l’installation</button></section>
-    <section class="stats"><div><span class="muted">Total</span><strong id="total">0</strong></div><div><span class="muted">En ligne</span><strong id="online">0</strong></div><div><span class="muted">Arrêtés</span><strong id="offline">0</strong></div></section>
-    <section><h2>Liste des bots</h2><div id="list"></div></section>
-    <section id="consolePanel" hidden><div class="consoleHead"><h2 id="consoleTitle">Console</h2><button class="secondary" id="closeConsole">Fermer</button></div><pre id="console" aria-live="polite"></pre><form id="inputForm" class="actions"><input id="consoleInput" aria-label="Entrée du processus" placeholder="Entrée du processus" maxlength="4096"><button type="submit">Envoyer</button></form></section>
-    <p id="notice" role="status"></p>
-  </main>
-  <dialog id="dialog">
-    <form id="form">
-      <h2>Ajouter un bot</h2>
-      <label>Nom du bot<input name="name" required maxlength="80" placeholder="Mon bot"></label>
-      <label>Langage<select name="runtime"><option value="javascript">JavaScript · discord.js</option><option value="python">Python · discord.py</option></select></label>
-      <label>Fichier de démarrage<input name="entry" required value="index.js"></label>
-      <label>Source<select id="source"><option value="folder">Dossier local</option><option value="github">Dépôt GitHub</option></select></label>
-      <div id="folderSource" class="folderField">
-        <span class="fieldLabel">Dossier du bot</span>
-        <input id="files" type="file" multiple webkitdirectory hidden>
-        <div class="folderPicker">
-          <button type="button" class="secondary" id="chooseFolder">Choisir un dossier</button>
-          <span id="folderName" class="muted" aria-live="polite">Aucun dossier choisi</span>
-        </div>
-      </div>
-      <div id="githubSource" hidden>
-        <label>Lien du dépôt GitHub public<input id="githubUrl" type="url" placeholder="https://github.com/propriétaire/dépôt"></label>
-        <label class="autoSwitch"><input id="githubAutoUpdate" type="checkbox" role="switch"><span>Mises à jour automatiques</span><small id="githubAutoLabel">Désactivé</small></label>
-        <p class="muted small">Activé · le bot sera mis à jour automatiquement après 60 minutes de stabilité du commit détecté.</p>
-      </div>
-      <p id="envName" class="muted small" aria-live="polite">Le fichier .env à la racine sera importé automatiquement s’il existe.</p>
-      <p class="muted small">Sélectionnez le dossier du bot. node_modules, .venv et .git sont ignorés automatiquement.</p>
-      <p id="importStatus" class="muted small" role="status"></p>
-      <div id="importProgress" class="importProgress" hidden><div class="progressTrack"><div id="progressBar"></div></div><pre id="importLog" aria-live="polite"></pre></div>
-      <div class="actions"><button type="button" class="secondary" id="cancel">Annuler</button><button type="submit">Importer</button></div>
-    </form>
-  </dialog>
-  <dialog id="runtimeDialog"><h2>Installer les prérequis</h2><p id="runtimeInstructions" class="muted"></p><pre id="runtimeCommands"></pre><div class="actions"><button id="closeRuntime" class="secondary">Fermer</button></div></dialog>
-  <dialog id="envDialog">
-    <form id="envForm">
-      <h2>Variables du bot</h2>
-      <label>Une variable par ligne, sous la forme NOM=valeur<textarea id="envText" rows="8" spellcheck="false" placeholder="DISCORD_TOKEN=..."></textarea></label>
-      <div class="actions"><button type="button" class="secondary" id="envCancel">Annuler</button><button type="submit">Enregistrer</button></div>
-    </form>
-  </dialog>
-  <script type="module" src="/app.js?v=8"></script>
-  <script type="module" src="/updates.js?v=1"></script>
-  <script type="module" src="/runtimes.js?v=1"></script>
+  <aside class="sidebar">
+    <a class="brand" href="#/"><img src="/logo.svg" alt="" width="32" height="32">Falix.js</a>
+    <nav id="bot-list" aria-label="Bots"></nav>
+    <button id="add-bot" class="sidebar-button">Ajouter un bot</button>
+    <div id="panel-update" class="panel-update" hidden>
+      <p id="panel-update-text"></p>
+      <button id="panel-update-button" class="primary">Mettre à jour le panel</button>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+  <div id="toasts" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -1,101 +1,101 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
-import os from 'node:os';
+import http from 'node:http';
 import path from 'node:path';
-import net from 'node:net';
-import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
+import test from 'node:test';
+import { form, startPanel, tempDir, until } from './helpers.js';
 
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function until(fn) {
-  for (let i = 0; i < 100; i++) {
-    try { if (await fn()) return; } catch {}
-    await delay(100);
-  }
-  throw new Error('Délai dépassé');
-}
-test('import, variables, démarrage, console et arrêt', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'falix-test-'));
-  const socket = net.createServer();
-  socket.listen(0, '127.0.0.1');
-  await once(socket, 'listening');
-  const port = socket.address().port;
-  await new Promise(resolve => socket.close(resolve));
-  const launch = () => spawn(process.execPath, ['src/server.js'], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: dir, npm_config_audit:'false', PYTHON_BIN: process.platform === 'win32' ? 'py' : 'python3' }, stdio: 'ignore'
+const ECHO = `
+console.log('valeur=' + process.env.VALUE, 'port=' + process.env.PORT);
+process.stdin.on('data', data => console.log('reçu=' + data));
+`;
+
+test('cycle de vie d’un bot JavaScript', async t => {
+  const dir = await tempDir(t);
+  let panel = await startPanel(t, dir);
+  const bot = await panel.createBot({ name: 'Test', runtime: 'javascript' }, { 'index.js': ECHO, '.env': 'VALUE=abc\n' });
+  const status = async () => (await panel.call('GET', bot.url)).data.status;
+  const logs = async () => (await panel.call('GET', `${bot.url}/logs`)).data.text;
+
+  await panel.call('POST', `${bot.url}/start`);
+  await until(async () => (await logs()).includes('valeur=abc port=undefined'));
+  assert.equal((await panel.call('POST', `${bot.url}/start`)).status, 409);
+  assert.equal((await panel.call('DELETE', bot.url)).status, 409);
+
+  const { cursor } = (await panel.call('GET', `${bot.url}/logs`)).data;
+  await panel.call('POST', `${bot.url}/input`, { text: 'salut' });
+  await until(async () => (await logs()).includes('reçu=salut'));
+  const rest = (await panel.call('GET', `${bot.url}/logs?cursor=${cursor}`)).data;
+  assert.equal(rest.reset, false);
+  assert.ok(!rest.text.includes('valeur='));
+
+  await panel.call('PUT', `${bot.url}/files/content`, { path: '.env', text: 'VALUE=def\n' });
+  assert.equal((await panel.call('POST', `${bot.url}/restart`)).data.status, 'running');
+  await until(async () => (await logs()).includes('valeur=def'));
+  assert.equal((await panel.call('POST', `${bot.url}/stop`)).data.status, 'stopped');
+
+  await panel.call('PATCH', bot.url, { autostart: true, name: 'Renommé' });
+  assert.equal((await panel.call('PATCH', bot.url, { entry: 'absent.js' })).status, 400);
+  await panel.stop();
+  panel = await startPanel(t, dir);
+  await until(async () => await status() === 'running');
+  assert.equal((await panel.call('GET', bot.url)).data.name, 'Renommé');
+  await panel.call('POST', `${bot.url}/stop`);
+  assert.equal((await panel.call('DELETE', bot.url)).status, 204);
+  assert.deepEqual((await panel.call('GET', '/api/bots')).data, []);
+  assert.deepEqual(await fs.readdir(path.join(dir, 'bots')), []);
+  assert.deepEqual(await fs.readdir(path.join(dir, 'imports')), []);
+});
+
+test('un plantage est signalé, pas un arrêt demandé', async t => {
+  const panel = await startPanel(t, await tempDir(t));
+  const bot = await panel.createBot({ name: 'Crash', runtime: 'javascript' }, { 'index.js': 'process.exit(3)' });
+  await panel.call('POST', `${bot.url}/start`);
+  await until(async () => (await panel.call('GET', bot.url)).data.crash === 'code 3');
+});
+
+test('installation des dépendances npm à l’import', async t => {
+  const panel = await startPanel(t, await tempDir(t));
+  const bot = await panel.createBot({ name: 'npm', runtime: 'javascript' }, {
+    'index.js': '', 'package.json': '{"name":"bot","version":"1.0.0"}'
   });
-  let child = launch();
-  const base = 'http://127.0.0.1:' + port;
-  const request = async (url, options) => {
-    const r = await fetch(base + url, options);
-    assert.ok(r.ok, 'HTTP ' + r.status);
-    return r.json();
-  };
-  try {
-    await until(async () => (await fetch(base + '/api/bots')).ok);
-    const form = new FormData();
-    form.append('name', 'Test');
-    form.append('runtime', 'javascript');
-    form.append('entry', 'index.js');
-    form.append('paths', JSON.stringify(['index.js', '.env']));
-    form.append('files', new Blob(["console.log(process.env.TEST_VALUE); process.stdin.on('data', x => console.log('reçu: ' + x))"]), 'index.js');
-    form.append('files', new Blob(['TEST_VALUE=depuis-env\n']), '.env');
-    const bot = await request('/api/bots', { method:'POST', body:form });
-    const url = '/api/bots/' + bot.id;
-    assert.equal((await request(url + '/env')).env.TEST_VALUE, 'depuis-env');
-    await request(url + '/env', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ env:{ TEST_VALUE:'bonjour' } }) });
-    await request(url + '/start', { method:'POST' });
-    await until(async () => (await request(url + '/logs')).text.includes('bonjour'));
-    await request(url + '/input', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ text:'test-console' }) });
-    await until(async () => (await request(url + '/logs')).text.includes('reçu: test-console'));
-    assert.equal((await request('/api/bots'))[0].status, 'running');
-    await request(url + '/stop', { method:'POST' });
-    await until(async () => (await request('/api/bots'))[0].status === 'stopped');
-    const enabled = await request(url + '/autostart', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ enabled:true }) });
-    assert.equal(enabled.autostart, true);
-    const stopped = once(child, 'close');
-    child.kill();
-    await stopped;
-    child = launch();
-    await until(async () => (await request(url)).status === 'running');
-    await request(url + '/autostart', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ enabled:false }) });
-    await request(url + '/stop', { method:'POST' });
-    await until(async () => (await request(url)).status === 'stopped');
-    await request(url, { method:'DELETE' });
-    assert.deepEqual(await request('/api/bots'), []);
-    const installForm = new FormData();
-    installForm.append('name', 'Installation');
-    installForm.append('runtime', 'javascript');
-    installForm.append('entry', 'index.js');
-    installForm.append('paths', JSON.stringify(['index.js', 'package.json']));
-    installForm.append('files', new Blob(['console.log("ok")']), 'index.js');
-    installForm.append('files', new Blob(['{"name":"test-bot","version":"1.0.0"}']), 'package.json');
-    const installing = await request('/api/bots', { method:'POST', body:installForm });
-    const installUrl = '/api/bots/' + installing.id;
-    await until(async () => (await request(installUrl + '/logs')).text.includes('Dépendances installées.'));
-    assert.equal((await request(installUrl)).status, 'stopped');
-    await request(installUrl, { method:'DELETE' });
-    const python = process.platform === 'win32' ? 'py' : 'python3';
-    if (spawnSync(python, ['--version']).status === 0) {
-      const pyForm = new FormData();
-      pyForm.append('name', 'Python');
-      pyForm.append('runtime', 'python');
-      pyForm.append('entry', 'main.py');
-      pyForm.append('paths', JSON.stringify(['main.py']));
-      pyForm.append('files', new Blob(["import time\nprint('python prêt', flush=True)\ntime.sleep(60)\n"]), 'main.py');
-      const pyBot = await request('/api/bots', { method:'POST', body:pyForm });
-      const pyUrl = '/api/bots/' + pyBot.id;
-      await request(pyUrl + '/start', { method:'POST' });
-      await until(async () => (await request(pyUrl + '/logs')).text.includes('python prêt'));
-      await request(pyUrl + '/stop', { method:'POST' });
-      await until(async () => (await request('/api/bots'))[0].status === 'stopped');
-      await request(pyUrl, { method:'DELETE' });
-    }
-  } finally {
-    const closed = once(child, 'close');
-    child.kill();
-    await closed;
-    await fs.rm(dir, { recursive:true, force:true });
-  }
+  await until(async () => (await panel.call('GET', `${bot.url}/logs`)).data.text.includes('Dépendances installées.'));
+  assert.equal((await panel.call('GET', bot.url)).data.status, 'stopped');
+});
+
+test('bot Python', { skip: spawnSync('python3', ['--version']).status !== 0 }, async t => {
+  const panel = await startPanel(t, await tempDir(t));
+  const bot = await panel.createBot({ name: 'Py', runtime: 'python' }, {
+    'main.py': 'import time\nprint("python prêt")\ntime.sleep(60)'
+  });
+  await panel.call('POST', `${bot.url}/start`);
+  await until(async () => (await panel.call('GET', `${bot.url}/logs`)).data.text.includes('python prêt'));
+  assert.equal((await panel.call('POST', `${bot.url}/stop`)).data.status, 'stopped');
+});
+
+test('migration des données de la v1', async t => {
+  const dir = await tempDir(t);
+  const id = '11111111-1111-4111-8111-111111111111';
+  await fs.mkdir(path.join(dir, 'bots', id), { recursive: true });
+  await fs.writeFile(path.join(dir, 'bots', id, 'index.js'), '');
+  await fs.writeFile(path.join(dir, 'bots', id, '.env'), 'TOKEN=ancien\nAUTRE=1\n');
+  await fs.writeFile(path.join(dir, 'bots.json'), JSON.stringify([
+    { id, name: 'V1', runtime: 'javascript', entry: 'index.js', env: { TOKEN: 'actuel # "x"' }, needsEnv: false }
+  ]));
+  const panel = await startPanel(t, dir);
+  assert.equal((await panel.call('GET', `/api/bots/${id}/env`)).data.text, 'AUTRE=1\nTOKEN=\'actuel # "x"\'\n');
+  assert.ok(!(await fs.readFile(path.join(dir, 'bots.json'), 'utf8')).includes('actuel'));
+  assert.ok((await fs.readFile(path.join(dir, 'bots.json.v1'), 'utf8')).includes('actuel'));
+});
+
+test('les requêtes venues d’un autre site sont refusées', async t => {
+  const panel = await startPanel(t, await tempDir(t));
+  const post = headers => panel.call('POST', '/api/system/update', null, headers);
+  assert.equal((await post({ Origin: 'https://example.com' })).status, 403);
+  assert.equal((await post({ 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  assert.equal((await post({ Origin: panel.base })).status, 409);
+  const status = await new Promise(resolve =>
+    http.get(`${panel.base}/api/bots`, { headers: { Host: 'pirate.example.com' } }, res => resolve(res.resume().statusCode)));
+  assert.equal(status, 403);
 });

@@ -6,6 +6,8 @@ Panel web léger pour lancer des bots Discord.js et discord.py dans un conteneur
 
 Prérequis de déploiement · Docker Engine et Docker Compose disponibles sur la machine.
 
+L’image Docker contient déjà Node.js 22, npm, Python 3 et venv. Vous n’avez donc pas à les installer sur Debian pour utiliser les bots JavaScript et Python dans le conteneur.
+
 Récupérez le projet depuis GitHub, puis entrez dans son dossier.
 
 ~~~sh
@@ -70,6 +72,17 @@ L’import accepte jusqu’à 1 000 fichiers de 20 Mo chacun. La sélection de d
 ## Développement
 
 Node.js 22 ou version ultérieure et Python 3 sont nécessaires pour exécuter les deux types de bots hors Docker.
+
+Pour une installation locale sans Docker, installez Node.js 22 ou supérieur avec npm. Node.js est aussi nécessaire pour démarrer le panel lui-même. Pour les bots Python, installez Python 3 avec venv. Sur Debian, les paquets Python sont disponibles avec
+
+~~~sh
+sudo apt update
+sudo apt install python3 python3-venv
+~~~
+
+Les distributions Node.js sont disponibles sur [nodejs.org](https://nodejs.org/). Sur Windows, Python est disponible sur [python.org](https://www.python.org/).
+
+À l’ouverture du tableau de bord, Falix.js indique les prérequis manquants et propose les instructions d’installation. Le panel doit déjà fonctionner pour afficher cette indication. Après une installation locale, redémarrez Falix.js pour refaire la vérification.
 
 ~~~sh
 npm ci

@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { detectRuntimes } from './runtimes.js';
 
 const root = path.resolve(process.env.DATA_DIR || './data');
 const botsDir = path.join(root, 'bots');
@@ -68,12 +69,14 @@ function runCommand(id, command, args, cwd, kind, extraEnv = {}) {
   return { child, done };
 }
 const app = express();
+const runtimes = detectRuntimes(pythonCommand);
 let updateStatus = { enabled:false, available:false, installing:false };
 process.on('message', message => {
   if (message?.type === 'update-status') updateStatus = message.status;
 });
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(publicDir));
+app.get('/api/runtimes', async (_req, res) => res.json(await runtimes));
 app.get('/api/update', (_req, res) => res.json(updateStatus));
 app.post('/api/update/apply', (_req, res) => {
   if (!process.send || !updateStatus.available || updateStatus.installing) return res.status(409).json({ error:'Aucune mise à jour disponible' });
